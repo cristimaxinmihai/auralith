@@ -1,0 +1,66 @@
+{
+  "v": 1,
+  "enabled": true,
+  "firstLevel": 3,
+  "every": 5,
+  "gapSec": 150,
+  "games": [
+    {
+      "key": "pixelparade",
+      "id": "6839054283",
+      "name": "Pixel Parade",
+      "tag": "Sort the belt, paint the picture",
+      "color": "#ff7aa8",
+      "icon": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/af/dc/9c/afdc9cb8-e9ec-d8c0-bb67-fe4ebd85bb41/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg"
+    },
+    {
+      "key": "knotto",
+      "id": "6841783574",
+      "name": "Knotto",
+      "tag": "Untangle every arrow",
+      "color": "#ffc94d",
+      "icon": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/c3/5a/98/c35a981a-79ca-df0b-c408-6e80edebf122/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg"
+    },
+    {
+      "key": "bigtilemahjong",
+      "id": "6837876779",
+      "name": "Big Tile Mahjong",
+      "tag": "Relaxing mahjong around the world",
+      "color": "#2bb673",
+      "icon": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2b/0b/4a/2b0b4aab-a49a-b839-b03d-a21661a0273d/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg"
+    },
+    {
+      "key": "ironline",
+      "id": "6841723646",
+      "name": "Ironline Factory",
+      "tag": "Build your own 3D factory",
+      "color": "#ff8a3d",
+      "icon": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/41/80/e0/4180e025-f392-144b-8ded-f51f37672b4b/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg"
+    },
+    {
+      "key": "redlinegarage",
+      "id": "6835727429",
+      "name": "Redline Garage",
+      "tag": "Build, tune and race your cars",
+      "color": "#e8333b",
+      "icon": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/bc/06/1b/bc061bf6-5097-7240-178e-a73ddf774c34/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg"
+    },
+    {
+      "key": "biblewordsearch",
+      "id": "6841104865",
+      "name": "Bible Word Search",
+      "tag": "A daily verse in every puzzle",
+      "color": "#4a7bd0",
+      "icon": "https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/7b/16/1b/7b161bb2-1254-84ee-c13d-dcf491d41bcd/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg"
+    },
+    {
+      "key": "auralith",
+      "id": "",
+      "name": "Auralith",
+      "tag": "Gem block puzzle",
+      "color": "#7a5cff",
+      "icon": "",
+      "live": false
+    }
+  ]
+}

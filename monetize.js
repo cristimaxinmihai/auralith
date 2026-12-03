@@ -10,6 +10,10 @@
  *   firstLevel:   no full-screen ads before this level
  *   every:        show a full-screen ad every N level ends
  *   minGapSec:    and never more often than this many seconds
+ *
+ * Cross-promotion: now and then, when no paid ad is shown at a level end, a card advertises one of
+ * Cristian's other games (never the game itself, never to players who bought Remove Ads).
+ * The list lives in one file (PROMO_URL) so new games appear in every game without an app update.
  */
 (function () {
   'use strict';
@@ -75,6 +79,97 @@
     loadInter(); loadReward();
   }
 
+
+  // ---------- cross-promotion of Cristian's other games ----------
+  var PROMO_URL = 'https://raw.githubusercontent.com/cristimaxinmihai/auralith/main/games.json';
+  var IMG = 'https://is1-ssl.mzstatic.com/image/thumb/';
+  var PROMO = { enabled: true, firstLevel: 3, every: 5, gapSec: 150, games: [
+    { key: 'pixelparade', id: '6839054283', name: 'Pixel Parade', tag: 'Sort the belt, paint the picture', color: '#ff7aa8', icon: IMG + 'Purple221/v4/af/dc/9c/afdc9cb8-e9ec-d8c0-bb67-fe4ebd85bb41/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg' },
+    { key: 'knotto', id: '6841783574', name: 'Knotto', tag: 'Untangle every arrow', color: '#ffc94d', icon: IMG + 'Purple221/v4/c3/5a/98/c35a981a-79ca-df0b-c408-6e80edebf122/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg' },
+    { key: 'bigtilemahjong', id: '6837876779', name: 'Big Tile Mahjong', tag: 'Relaxing mahjong around the world', color: '#2bb673', icon: IMG + 'Purple221/v4/2b/0b/4a/2b0b4aab-a49a-b839-b03d-a21661a0273d/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg' },
+    { key: 'ironline', id: '6841723646', name: 'Ironline Factory', tag: 'Build your own 3D factory', color: '#ff8a3d', icon: IMG + 'Purple211/v4/41/80/e0/4180e025-f392-144b-8ded-f51f37672b4b/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg' },
+    { key: 'redlinegarage', id: '6835727429', name: 'Redline Garage', tag: 'Build, tune and race your cars', color: '#e8333b', icon: IMG + 'Purple211/v4/bc/06/1b/bc061bf6-5097-7240-178e-a73ddf774c34/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg' },
+    { key: 'biblewordsearch', id: '6841104865', name: 'Bible Word Search', tag: 'A daily verse in every puzzle', color: '#4a7bd0', icon: IMG + 'Purple211/v4/7b/16/1b/7b161bb2-1254-84ee-c13d-dcf491d41bcd/AppIcon-0-0-1x_U007ephone-0-1-85-220.png/256x256bb.jpg' }
+  ] };
+  var PKEY = 'xpromo_v1';
+  var pst = { seen: {}, tapped: {}, last: 0, list: null, at: 0 };
+  try { var ps0 = JSON.parse(localStorage.getItem(PKEY)); if (ps0) pst = Object.assign(pst, ps0); } catch (e) {}
+  function psave() { try { localStorage.setItem(PKEY, JSON.stringify(pst)); } catch (e) {} }
+  if (pst.list && pst.list.games) PROMO = Object.assign({}, PROMO, pst.list);
+  function promoFetch() {
+    if (Date.now() - pst.at < 6 * 3600 * 1000 && pst.list) return;
+    if (!window.fetch) return;
+    var ctl = window.AbortController ? new AbortController() : null;
+    if (ctl) setTimeout(function () { ctl.abort(); }, 6000);
+    fetch(PROMO_URL + '?d=' + new Date().toISOString().slice(0, 13), ctl ? { signal: ctl.signal } : {})
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && Array.isArray(j.games)) { pst.list = j; pst.at = Date.now(); psave(); PROMO = Object.assign({}, PROMO, j); } })
+      .catch(function () {});
+  }
+  var promoEnds = 0;
+  function promoGames() {
+    var self = (C.key || '').toLowerCase();
+    return (PROMO.games || []).filter(function (g) { return g && g.id && g.key !== self && g.live !== false; });
+  }
+  function promoPick() {
+    var now = Date.now(), list = promoGames().filter(function (g) { return !(pst.tapped[g.key] && now - pst.tapped[g.key] < 30 * 86400000); });
+    if (!list.length) return null;
+    list.sort(function (a, b) { return (pst.seen[a.key] || 0) - (pst.seen[b.key] || 0) || Math.random() - .5; });
+    return list[0];
+  }
+  function openStore(g) {
+    pst.tapped[g.key] = Date.now(); psave();
+    if (native) window.location.href = 'itms-apps://apps.apple.com/app/id' + g.id;
+    else window.open('https://apps.apple.com/app/id' + g.id, '_blank');
+  }
+  var promoCss = false;
+  function css() {
+    if (promoCss) return; promoCss = true;
+    var st = document.createElement('style');
+    st.textContent = '.xp-bg{position:fixed;inset:0;z-index:2147483000;background:rgba(10,8,20,.72);display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;animation:xpf .25s}' +
+      '@keyframes xpf{from{opacity:0}}@keyframes xpu{from{transform:translateY(24px) scale(.96);opacity:0}}' +
+      '.xp-card{width:min(100%,340px);max-height:100%;overflow:auto;background:#fff;color:#1d1b26;border-radius:26px;padding:22px 20px 16px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45);animation:xpu .3s}' +
+      '.xp-k{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8a8597;margin-bottom:14px}' +
+      '.xp-ic{width:112px;height:112px;border-radius:26px;margin:0 auto 12px;display:grid;place-items:center;color:#fff;font-size:52px;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.2);background-size:cover;background-position:center}' +
+      '.xp-n{font-size:24px;font-weight:900;margin:0 0 4px}.xp-t{font-size:15px;color:#5b5668;margin:0 0 16px}' +
+      '.xp-go{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-weight:800;font-size:18px;font-family:inherit;color:#fff;background:#2f8cff;box-shadow:0 4px 0 #1b62bf;cursor:pointer}' +
+      '.xp-no{display:block;width:100%;border:0;background:none;margin-top:8px;padding:10px;font-weight:700;font-size:15px;font-family:inherit;color:#8a8597;cursor:pointer}' +
+      '.xp-row{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 4px;border-top:1px solid #eee;cursor:pointer}.xp-row:first-of-type{border-top:0}' +
+      '.xp-row .xp-ic{width:58px;height:58px;border-radius:14px;margin:0;font-size:26px;flex:none}.xp-row b{display:block;font-size:17px}.xp-row span{font-size:13px;color:#5b5668}.xp-row i{margin-left:auto;font-style:normal;font-weight:800;color:#2f8cff;background:#eaf3ff;border-radius:12px;padding:6px 12px;font-size:14px}';
+    document.head.appendChild(st);
+  }
+  function icon(g) {
+    var d = document.createElement('div'); d.className = 'xp-ic'; d.style.background = g.color || '#7a5cff'; d.textContent = (g.name || '?').charAt(0);
+    if (g.icon) { var im = new Image(); im.onload = function () { d.textContent = ''; d.style.backgroundImage = 'url("' + g.icon + '")'; }; im.src = g.icon; }
+    return d;
+  }
+  function overlay(build, done) {
+    css(); var bg = document.createElement('div'); bg.className = 'xp-bg';
+    var card = document.createElement('div'); card.className = 'xp-card'; bg.appendChild(card);
+    function close() { if (!bg.parentNode) return; bg.parentNode.removeChild(bg); if (done) done(); }
+    build(card, close); bg.addEventListener('click', function (e) { if (e.target === bg) close(); });
+    document.body.appendChild(bg); return close;
+  }
+  function showPromo(g, done) {
+    pst.seen[g.key] = (pst.seen[g.key] || 0) + 1; pst.last = Date.now(); psave();
+    overlay(function (card, close) {
+      card.innerHTML = '<div class="xp-k">Try another game from us</div>';
+      card.appendChild(icon(g));
+      var n = document.createElement('div'); n.className = 'xp-n'; n.textContent = g.name; card.appendChild(n);
+      var t = document.createElement('div'); t.className = 'xp-t'; t.textContent = g.tag || 'Free on the App Store'; card.appendChild(t);
+      var go = document.createElement('button'); go.className = 'xp-go'; go.textContent = 'Play free'; go.onclick = function () { openStore(g); close(); }; card.appendChild(go);
+      var no = document.createElement('button'); no.className = 'xp-no'; no.textContent = 'Not now'; no.onclick = close; card.appendChild(no);
+    }, done);
+  }
+  function maybePromo(level) {
+    if (!native || noAds || PROMO.enabled === false) return null;
+    promoEnds++;
+    var gap = (PROMO.gapSec || 150) * 1000, now = Date.now();
+    if (level < (PROMO.firstLevel || 3) || promoEnds < (PROMO.every || 5) || now - pst.last < gap || now - lastAdAt < 45000) return null;
+    var g = promoPick(); if (!g) return null;
+    promoEnds = 0; return g;
+  }
+
   // ---------- Remove Ads purchase ----------
   function setupIAP() {
     var CP = window.CdvPurchase;
@@ -124,12 +219,31 @@
       return new Promise(function (res) {
         levelEnds++;
         var every = C.every || 3, gap = (C.minGapSec || 75) * 1000, first = C.firstLevel || 5;
-        if (!adsOn || noAds || !interReady || level < first || levelEnds < every || Date.now() - lastAdAt < gap) return res();
+        if (!adsOn || noAds || !interReady || level < first || levelEnds < every || Date.now() - lastAdAt < gap) {
+          var g = maybePromo(level);
+          return g ? showPromo(g, res) : res();
+        }
         levelEnds = 0; pendingInter = res;
         AdMob.showInterstitial().catch(function () { finishInter(); });
         setTimeout(function () { if (pendingInter === res) finishInter(); }, 60000);
       });
     },
+
+    // "More games" list: call from a button in the game's menu.
+    moreGames: function () {
+      var list = promoGames(); if (!list.length) return;
+      overlay(function (card, close) {
+        card.innerHTML = '<div class="xp-k">More games from us</div>';
+        list.forEach(function (g) {
+          var r = document.createElement('div'); r.className = 'xp-row'; r.appendChild(icon(g));
+          var tx = document.createElement('div'); tx.innerHTML = '<b></b><span></span>'; tx.firstChild.textContent = g.name; tx.lastChild.textContent = g.tag || ''; r.appendChild(tx);
+          var b = document.createElement('i'); b.textContent = 'Get'; r.appendChild(b);
+          r.onclick = function () { openStore(g); close(); }; card.appendChild(r);
+        });
+        var no = document.createElement('button'); no.className = 'xp-no'; no.textContent = 'Close'; no.onclick = close; card.appendChild(no);
+      });
+    },
+    hasMoreGames: function () { return promoGames().length > 0; },
 
     buyRemoveAds: function () {
       var CP = window.CdvPurchase; if (!M.canBuy()) return;
@@ -144,7 +258,7 @@
   };
   window.Monetize = M;
 
-  function start() { setupIAP(); setupAds(); }
+  function start() { setupIAP(); setupAds(); promoFetch(); }
   if (document.readyState === 'complete') setTimeout(start, 600);
   else window.addEventListener('load', function () { setTimeout(start, 600); });
 })();

@@ -551,6 +551,7 @@ function settings(){ov(`<h2>Settings</h2>
  <div class="set">Vibration<button class="tg${P.vib?' on':''}" data-a="vib" aria-label="Vibration"></button></div>
  ${window.Monetize&&Monetize.canBuy()?`<div class="menu"><button class="big b-d" data-a="noads">Remove ads${Monetize.price()?' – '+Monetize.price():''}</button></div>`:''}
  ${window.Monetize&&Monetize.native&&!Monetize.noAds()?`<div class="menu"><button class="ghost" data-a="restore">Restore purchases</button></div>`:''}
+${(window.Monetize&&Monetize.native&&Monetize.hasMoreGames&&Monetize.hasMoreGames())?`<div class="menu"><button class="ghost" data-a="more">🎮 More games</button></div>`:''}
  <div class="menu"><button class="big b-c" data-a="close">Done</button></div><p class="ver" data-a="ver">Auralith v1.1</p>`)}
 function pause(){ov(`<h2>Paused</h2><div class="menu"><button class="big b-j" data-a="close">Resume</button><button class="big b-c" data-a="restart">Restart</button><button class="ghost" data-a="howto">How to play</button><button class="ghost" data-a="${S.mode==='journey'?'map':'home'}">${S.mode==='journey'?'Journey map':'Home'}</button></div>`)}
 
@@ -578,6 +579,7 @@ document.addEventListener('click',e=>{ac();musStart();const b=e.target.closest('
   case 'adpow':{const k=b.dataset.k;b.disabled=true;Monetize.showRewarded().then(ok=>{closeOv();if(ok){P.pw[k]++;save();toast('+1 '+PWN[k]);updHud()}})}break;
   case 'noads':if(window.Monetize)Monetize.buyRemoveAds();break;
   case 'restore':if(window.Monetize){Monetize.restore();toast('Restoring purchases…')}break;
+  case 'more':if(window.Monetize&&Monetize.moreGames){closeOv();Monetize.moreGames()}break;
   case 'undo':if($('#ov').classList.contains('on'))closeOv();usePow('undo');break;
   case 'bomb':usePow('bomb');break;
   case 'shuffle':usePow('shuffle');break;

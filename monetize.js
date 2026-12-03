@@ -11,6 +11,9 @@
  *   every:        show a full-screen ad every N level ends
  *   minGapSec:    and never more often than this many seconds
  *
+ * Developer test mode: in the "More games" panel tap the title 7 times -> this phone shows only Google test ads
+ * (safe to tap). Tap 7 times again to go back to real ads. Stored per phone, survives restarts.
+ *
  * Cross-promotion: now and then, when no paid ad is shown at a level end, a card advertises one of
  * Cristian's other games (never the game itself, never to players who bought Remove Ads).
  * The list lives in one file (PROMO_URL) so new games appear in every game without an app update.
@@ -19,7 +22,10 @@
   'use strict';
   var C = window.MONETIZE_CONFIG || {};
   var TEST = { interstitial: 'ca-app-pub-3940256099942544/4411468910', rewarded: 'ca-app-pub-3940256099942544/1712485313' };
-  var useTest = C.testing !== false;
+  // Secret per-phone test mode (for the developer's own iPhone): tap the "MORE GAMES FROM US" title 7 times.
+  var devTest = false;
+  try { devTest = localStorage.getItem('ads_test_device') === '1'; } catch (e) {}
+  var useTest = C.testing !== false || devTest;
   // with testing:false, an empty ad unit ID simply switches that kind of ad off
   var IDS = useTest ? TEST : { interstitial: C.interstitial || '', rewarded: C.rewarded || '' };
   var KEY = (C.key || 'game') + '_noads';
@@ -234,6 +240,16 @@
       var list = promoGames(); if (!list.length) return;
       overlay(function (card, close) {
         card.innerHTML = '<div class="xp-k">More games from us</div>';
+        var taps = 0, tapT = 0, k = card.firstChild;
+        if (devTest) k.textContent = 'More games from us · test ads';
+        k.addEventListener('click', function () {
+          var now = Date.now(); taps = now - tapT < 1500 ? taps + 1 : 1; tapT = now;
+          if (taps < 7) return;
+          taps = 0; devTest = !devTest;
+          try { localStorage.setItem('ads_test_device', devTest ? '1' : '0'); } catch (e) {}
+          k.textContent = devTest ? 'Test ads ON on this phone - restarting…' : 'Real ads back ON - restarting…';
+          setTimeout(function () { location.reload(); }, 1200);
+        });
         list.forEach(function (g) {
           var r = document.createElement('div'); r.className = 'xp-row'; r.appendChild(icon(g));
           var tx = document.createElement('div'); tx.innerHTML = '<b></b><span></span>'; tx.firstChild.textContent = g.name; tx.lastChild.textContent = g.tag || ''; r.appendChild(tx);

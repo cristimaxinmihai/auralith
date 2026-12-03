@@ -30,3 +30,8 @@ App ID, Interstitial și Rewarded sunt completate și testing:false.
 Pasul cu AdMob de mai sus NU mai trebuie făcut. Rămân: Remove Ads în App Store Connect + build.
 ATENȚIE: nu apăsa niciodată pe reclamele din propriile jocuri (Google poate închide contul).
 Ca să testezi în siguranță: AdMob -> Settings -> Test devices -> adaugă iPhone-ul tău.
+
+TEST PE TELEFONUL TĂU (fără risc pentru contul AdMob):
+Deschide „🎮 More games” și apasă de 7 ori repede pe titlul „MORE GAMES FROM US”.
+Jocul repornește și pe telefonul ăsta apar DOAR reclame de test (pe ele poți apăsa).
+Încă 7 apăsări = înapoi la reclamele reale.

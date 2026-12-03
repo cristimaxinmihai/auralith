@@ -1,0 +1,24 @@
+Auralith 1.1 - reclame + Remove Ads (pentru după ce 1.0 trece de Apple)
+
+CE E NOU:
+- „Revive” cere acum o reclamă scurtă (dacă nu e nicio reclamă încărcată, revive-ul rămâne gratuit)
+- Când rămâi fără Undo / Bomb / Shuffle: „Watch video: +1”
+- Reclamă pe tot ecranul la Try again / Next level: de la nivelul 5, cel mult o dată la 3 runde și la minimum 90 de secunde
+- Settings: „Remove ads” și „Restore purchases”
+- Până pui ID-urile tale apar reclamele de TEST ale Google
+
+Fișiere noi (copiază-le TOATE în folderul www al proiectului de pe Mac):
+  index.html, monetize.js, cdv-purchase.js, cdv-purchase-capacitor.js (plus fonts/, privacy.html, support.html ca până acum)
+
+1) AdMob: Apps -> Add app -> iOS -> Auralith -> App ID (cu ~) + ad units Interstitial și Rewarded
+   index.html, MONETIZE_CONFIG: testing:false + cele două ID-uri
+
+2) App Store Connect -> In-App Purchases -> +
+   Non-Consumable, Product ID: com.cristianmaxin.auralith.removeads (EXACT), $2.99
+   (dacă Bundle ID-ul tău e altul, schimbă removeAdsId în index.html să înceapă cu el)
+   App Privacy: Device ID + Advertising Data, scop Third-Party Advertising
+
+3) Terminal, în folderul proiectului Capacitor de pe Mac (unde e package.json), cu App ID-ul tău:
+npm install @capacitor-community/admob@^8.5.1 capacitor-plugin-cdv-purchase@^13.20.0 && cp ~/Downloads/auralith-main/ios-setup.js . && node ios-setup.js ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY && npx cap sync ios && npx cap open ios
+
+4) Xcode: + Capability -> In-App Purchase, versiunea 1.1. Archive -> Upload.

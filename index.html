@@ -180,6 +180,19 @@ body.fever #combo{background:linear-gradient(90deg,#ff5f9e,#ffd66b,#5affc8,#5ab0
 <div id="toast"></div>
 
 <script>
+// ===== MONEY SETTINGS: put your real AdMob IDs here, then set testing:false =====
+window.MONETIZE_CONFIG={
+  testing:true,
+  interstitial:'',   // AdMob iOS interstitial ad unit, e.g. ca-app-pub-1234567890123456/1111111111
+  rewarded:'',       // AdMob iOS rewarded ad unit,     e.g. ca-app-pub-1234567890123456/2222222222
+  removeAdsId:'com.cristianmaxin.auralith.removeads',
+  key:'auralith', firstLevel:5, every:3, minGapSec:90
+};
+</script>
+<script src="cdv-purchase-capacitor.js"></script>
+<script src="cdv-purchase.js"></script>
+<script src="monetize.js"></script>
+<script>
 {
 const $=s=>document.querySelector(s);
 const N=8;
@@ -389,7 +402,9 @@ function burst(x,y,ci,s,gem){const col=PAL[ci];for(let i=0;i<7;i++){const a=Math
 
 /* ---------- powers ---------- */
 function usePow(k){if(!S.grid||(S.over&&k!=='undo'))return;
- if(P.pw[k]<=0){toast(k==='undo'?'Clear lines to earn more':'Earn more by playing');sfx.bad();return}
+ if(P.pw[k]<=0){
+  if(window.Monetize&&Monetize.rewardReady()){ov(`<h2>Out of ${PWN[k]}s</h2><p>Watch a short video to get one more.</p><div class="menu"><button class="big b-d" data-a="adpow" data-k="${k}">🎬 Watch video: +1 ${PWN[k]}</button><button class="ghost" data-a="close">Not now</button></div>`);return}
+  toast(k==='undo'?'Clear lines to earn more':'Earn more by playing');sfx.bad();return}
  if(k==='undo'){if(!S.undo){toast('Nothing to undo');return}Object.assign(S,S.undo);S.undo=null;S.over=false;fx=[];P.pw.undo--;save();sfx.click();document.body.classList.toggle('fever',S.combo>=3)}
  if(k==='bomb'){S.bomb=!S.bomb;sfx.click();if(S.bomb)toast('Tap the board to blast 3×3')}
  if(k==='shuffle'){P.pw.shuffle--;save();genTray();sfx.click();buzz(10);S.undo=null;check()}
@@ -509,7 +524,8 @@ function gameOver(){if(!S.over)return;sfx.over();let nb=false;
  if(S.mode==='classic'&&S.score>P.best){P.best=S.score;nb=true}
  if(S.mode==='daily'){if(P.daily.date!==today()){P.daily.date=today();P.daily.best=0}P.daily.best=Math.max(P.daily.best,S.score)}
  save();const canUndo=S.undo&&P.pw.undo>0;
- const extra=`${!S.revived?`<button class="big b-d" data-a="revive">Revive · clear space</button>`:''}${canUndo?`<button class="big b-c" data-a="undo">Undo last move (${P.pw.undo})</button>`:''}`;
+ const adRev=window.Monetize&&Monetize.rewardReady();
+ const extra=`${!S.revived?`<button class="big b-d" data-a="revive">${adRev?'🎬 ':''}Revive · clear space</button>`:''}${canUndo?`<button class="big b-c" data-a="undo">Undo last move (${P.pw.undo})</button>`:''}`;
  if(S.mode==='journey')ov(`<h2>So close!</h2><p>${S.gemsLeft} star gem${S.gemsLeft>1?'s':''} left to free</p><div class="menu">${extra}<button class="big b-j" data-a="restart">Try again</button><button class="ghost" data-a="map">Journey map</button></div>`);
  else ov(`<h2>${nb?'New best!':'Out of space'}</h2><div class="bigsc">${fmt(S.score)}</div><p>${S.mode==='daily'?(S.dailyHit?'Daily target reached':'Target '+fmt(dailyTarget())+' · best today '+fmt(P.daily.best)):'Best '+fmt(P.best)}</p><div class="menu">${extra}<button class="big b-j" data-a="restart">Play again</button><button class="ghost" data-a="home">Home</button></div>`);
  if(nb)confetti(100)}
@@ -533,9 +549,13 @@ function settings(){ov(`<h2>Settings</h2>
  <div class="set">Sound<button class="tg${P.snd?' on':''}" data-a="snd" aria-label="Sound"></button></div>
  <div class="set">Music<button class="tg${P.mus!==0?' on':''}" data-a="mus" aria-label="Music"></button></div>
  <div class="set">Vibration<button class="tg${P.vib?' on':''}" data-a="vib" aria-label="Vibration"></button></div>
- <div class="menu"><button class="big b-c" data-a="close">Done</button></div><p class="ver" data-a="ver">Auralith v1.0</p>`)}
+ ${window.Monetize&&Monetize.canBuy()?`<div class="menu"><button class="big b-d" data-a="noads">Remove ads${Monetize.price()?' – '+Monetize.price():''}</button></div>`:''}
+ ${window.Monetize&&Monetize.native&&!Monetize.noAds()?`<div class="menu"><button class="ghost" data-a="restore">Restore purchases</button></div>`:''}
+ <div class="menu"><button class="big b-c" data-a="close">Done</button></div><p class="ver" data-a="ver">Auralith v1.1</p>`)}
 function pause(){ov(`<h2>Paused</h2><div class="menu"><button class="big b-j" data-a="close">Resume</button><button class="big b-c" data-a="restart">Restart</button><button class="ghost" data-a="howto">How to play</button><button class="ghost" data-a="${S.mode==='journey'?'map':'home'}">${S.mode==='journey'?'Journey map':'Home'}</button></div>`)}
 
+let adBusy=false;
+function adGate(n,fn){if(adBusy||!window.Monetize)return fn();adBusy=true;closeOv();Monetize.levelEnd(n).then(()=>{adBusy=false;fn()})}
 document.addEventListener('click',e=>{ac();musStart();const b=e.target.closest('[data-a],[data-lv],[data-th]');if(!b)return;
  if(b.dataset.th){P.theme=+b.dataset.th;applyTheme();save();sfx.click();themes();return}
  if(b.dataset.lv){sfx.click();start('journey',+b.dataset.lv);return}
@@ -549,12 +569,15 @@ document.addEventListener('click',e=>{ac();musStart();const b=e.target.closest('
   case 'settings':settings();break;
   case 'pause':pause();break;
   case 'close':closeOv();break;
-  case 'restart':start(S.mode,S.level);break;
-  case 'next':start('journey',S.level+1);break;
+  case 'restart':adGate(S.mode==='journey'?S.level:99,()=>start(S.mode,S.level));break;
+  case 'next':adGate(S.level,()=>start('journey',S.level+1));break;
   case 'themes':themes();break;
   case 'chest':chest();break;
   case 'openchest':openChest();break;
-  case 'revive':revive();break; // AD HOOK: rewarded video before revive
+  case 'revive':if(window.Monetize&&Monetize.rewardReady()){b.disabled=true;Monetize.showRewarded().then(ok=>{if(ok)revive();else b.disabled=false})}else revive();break;
+  case 'adpow':{const k=b.dataset.k;b.disabled=true;Monetize.showRewarded().then(ok=>{closeOv();if(ok){P.pw[k]++;save();toast('+1 '+PWN[k]);updHud()}})}break;
+  case 'noads':if(window.Monetize)Monetize.buyRemoveAds();break;
+  case 'restore':if(window.Monetize){Monetize.restore();toast('Restoring purchases…')}break;
   case 'undo':if($('#ov').classList.contains('on'))closeOv();usePow('undo');break;
   case 'bomb':usePow('bomb');break;
   case 'shuffle':usePow('shuffle');break;

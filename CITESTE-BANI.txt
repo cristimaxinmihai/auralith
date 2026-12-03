@@ -22,3 +22,11 @@ Fișiere noi (copiază-le TOATE în folderul www al proiectului de pe Mac):
 npm install @capacitor-community/admob@^8.5.1 capacitor-plugin-cdv-purchase@^13.20.0 && cp ~/Downloads/auralith-main/ios-setup.js . && node ios-setup.js ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY && npx cap sync ios && npx cap open ios
 
 4) Xcode: + Capability -> In-App Purchase, versiunea 1.1. Archive -> Upload.
+
+================================================================
+ACTUALIZARE 3 decembrie 2026: codurile AdMob REALE sunt deja puse
+================================================================
+App ID, Interstitial și Rewarded sunt completate și testing:false.
+Pasul cu AdMob de mai sus NU mai trebuie făcut. Rămân: Remove Ads în App Store Connect + build.
+ATENȚIE: nu apăsa niciodată pe reclamele din propriile jocuri (Google poate închide contul).
+Ca să testezi în siguranță: AdMob -> Settings -> Test devices -> adaugă iPhone-ul tău.

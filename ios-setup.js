@@ -5,7 +5,7 @@ const path = 'ios/App/App/Info.plist';
 let pkg = {};
 try { pkg = require(require('path').resolve('package.json')); } catch (e) {}
 // AdMob app ID: from the command line (node ios-setup.js ca-app-pub-...~...), or package.json "admobAppId", or Google's test ID
-const appId = process.argv[2] || pkg.admobAppId || 'ca-app-pub-3940256099942544~1458002511';
+const appId = process.argv[2] || pkg.admobAppId || 'ca-app-pub-4794391552742181~7019883964';
 if (!fs.existsSync(path)) { console.error('Run "npx cap add ios" first.'); process.exit(1); }
 let s = fs.readFileSync(path, 'utf8');
 

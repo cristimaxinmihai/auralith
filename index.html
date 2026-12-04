@@ -550,7 +550,7 @@ function settings(){ov(`<h2>Settings</h2>
  <div class="set">Music<button class="tg${P.mus!==0?' on':''}" data-a="mus" aria-label="Music"></button></div>
  <div class="set">Vibration<button class="tg${P.vib?' on':''}" data-a="vib" aria-label="Vibration"></button></div>
  ${window.Monetize&&Monetize.canBuy()?`<div class="menu"><button class="big b-d" data-a="noads">Remove ads${Monetize.price()?' – '+Monetize.price():''}</button></div>`:''}
- ${window.Monetize&&Monetize.native&&!Monetize.noAds()?`<div class="menu"><button class="ghost" data-a="restore">Restore purchases</button></div>`:''}
+ ${window.Monetize&&Monetize.canBuy()?`<div class="menu"><button class="ghost" data-a="restore">Restore purchases</button></div>`:''}
 ${(window.Monetize&&Monetize.native&&Monetize.hasMoreGames&&Monetize.hasMoreGames())?`<div class="menu"><button class="ghost" data-a="more">🎮 More games</button></div>`:''}
  <div class="menu"><button class="big b-c" data-a="close">Done</button></div><p class="ver" data-a="ver">Auralith v1.1</p>`)}
 function pause(){ov(`<h2>Paused</h2><div class="menu"><button class="big b-j" data-a="close">Resume</button><button class="big b-c" data-a="restart">Restart</button><button class="ghost" data-a="howto">How to play</button><button class="ghost" data-a="${S.mode==='journey'?'map':'home'}">${S.mode==='journey'?'Journey map':'Home'}</button></div>`)}

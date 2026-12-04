@@ -37,7 +37,7 @@
   try { noAds = localStorage.getItem(KEY) === '1'; } catch (e) {}
   var interReady = false, rewardReady = false, adsOn = false;
   var levelEnds = 0, lastAdAt = Date.now();
-  var price = null, listeners = [];
+  var price = null, iapOk = false, listeners = [];
   var pendingInter = null, pendingReward = null, gotReward = false;
 
   function emit() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
@@ -186,6 +186,7 @@
       var p = store.get(C.removeAdsId, CP.Platform.APPLE_APPSTORE);
       if (p) {
         var o = p.getOffer && p.getOffer();
+        if (o) iapOk = true;
         var ph = o && o.pricingPhases && o.pricingPhases[0];
         if (ph && ph.price) price = ph.price;
         if (store.owned(p)) setNoAds();
@@ -205,7 +206,8 @@
     native: native,
     noAds: function () { return noAds; },
     price: function () { return price; },
-    canBuy: function () { return native && !!window.CdvPurchase && !!C.removeAdsId && !noAds; },
+    // Shown only when the product really exists in App Store Connect (and the Paid Apps Agreement is active)
+    canBuy: function () { return native && iapOk && !!window.CdvPurchase && !!C.removeAdsId && !noAds; },
     onChange: function (f) { listeners.push(f); },
     rewardReady: function () { return adsOn && rewardReady; },
 

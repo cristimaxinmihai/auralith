@@ -20,10 +20,17 @@ mkdir -p "$HOME/ClaudeBuilds"
 say "1/6 Pregătesc $REPO în $DIR"
 # Source: the ZIP you downloaded from GitHub in Safari (Code -> Download ZIP), else git clone
 SRC=""
-for c in "$HOME/Downloads/$REPO-main" "$HOME/Downloads/${REPO}-main 2" ; do [ -f "$c/package.json" ] && SRC="$c" && break; done
-if [ -z "$SRC" ] && [ -f "$HOME/Downloads/$REPO-main.zip" ]; then
-  mkdir -p "$DIR.zip" && (cd "$DIR.zip" && unzip -q "$HOME/Downloads/$REPO-main.zip") && SRC="$DIR.zip/$REPO-main"
-fi
+# newest folder in Downloads named like <repo>-main, <repo>-main 2, <repo>-main (1)... that contains package.json
+for c in $(ls -dt "$HOME/Downloads/$REPO-main"* 2>/dev/null | tr '\n' '\t' | tr ' ' '\001'); do
+  c=$(echo "$c" | tr '\001' ' ')
+  if [ -d "$c" ]; then
+    [ -f "$c/package.json" ] && SRC="$c" && break
+    [ -f "$c/$REPO-main/package.json" ] && SRC="$c/$REPO-main" && break
+  elif [[ "$c" == *.zip ]]; then
+    rm -rf "$DIR.zip"; mkdir -p "$DIR.zip"
+    (cd "$DIR.zip" && unzip -q "$c") && SRC=$(dirname "$(ls -d "$DIR.zip"/*/package.json | head -1)") && break
+  fi
+done
 if [ -n "$SRC" ]; then
   echo "Folosesc: $SRC"; mkdir -p "$DIR" && cp -R "$SRC"/. "$DIR"/
 else

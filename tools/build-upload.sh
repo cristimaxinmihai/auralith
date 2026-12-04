@@ -51,7 +51,7 @@ npx cap sync ios
 PBX=ios/App/App.xcodeproj/project.pbxproj
 say "4/6 Versiune $VER, iconiță"
 BUILD=$(date +%y%m%d%H%M)
-sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $VER;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $BUILD;/g" "$PBX"
+sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $VER;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $BUILD;/g; s/TARGETED_DEVICE_FAMILY = [^;]+;/TARGETED_DEVICE_FAMILY = 1;/g" "$PBX"
 ICON=$(ls *-icon.png 2>/dev/null | head -1 || true)
 ICONDIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
 if [ -n "$ICON" ] && [ -d "$ICONDIR" ]; then

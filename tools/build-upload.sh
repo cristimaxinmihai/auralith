@@ -52,13 +52,14 @@ PBX=ios/App/App.xcodeproj/project.pbxproj
 say "4/6 Versiune $VER, iconiță"
 BUILD=$(date +%y%m%d%H%M)
 sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $VER;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $BUILD;/g" "$PBX"
-ICON=$(ls *-icon.png 2>/dev/null | head -1)
+ICON=$(ls *-icon.png 2>/dev/null | head -1 || true)
 ICONDIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
 if [ -n "$ICON" ] && [ -d "$ICONDIR" ]; then
-  T=$(ls "$ICONDIR"/*.png | head -1)
+  T=$(ls "$ICONDIR"/*.png 2>/dev/null | head -1 || true)
+  [ -n "$T" ] || T="$ICONDIR/AppIcon-512@2x.png"
   sips -s format png "$ICON" --out "$T" >/dev/null && sips -z 1024 1024 "$T" >/dev/null && echo "Iconiță: $ICON"
 fi
-grep -o 'PRODUCT_BUNDLE_IDENTIFIER = [^;]*' "$PBX" | head -1
+grep -o "PRODUCT_BUNDLE_IDENTIFIER = [^;]*" "$PBX" | head -1 || true
 
 say "5/6 Archive (durează 2-5 minute)"
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \

@@ -1,0 +1,67 @@
+#!/bin/bash
+# Usage: curl -fsSL https://raw.githubusercontent.com/cristimaxinmihai/auralith/main/tools/build-upload.sh | bash -s <repo> <version>
+# Downloads a game from GitHub, builds it with Xcode and uploads the build to App Store Connect.
+set -eo pipefail
+REPO="$1"; VER="$2"
+if [ -z "$REPO" ] || [ -z "$VER" ]; then echo "Folosire: ... | bash -s <repo> <versiune>   ex: bash -s knotto 1.1"; exit 1; fi
+say(){ printf "\n\033[1;36m==> %s\033[0m\n" "$1"; }
+fail(){ printf "\n\033[1;31mEROARE: %s\033[0m\n" "$1"; exit 1; }
+[ -d /Applications/Xcode.app ] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+command -v xcodebuild >/dev/null || fail "Xcode nu e instalat."
+command -v npm >/dev/null || fail "Node/npm nu e instalat."
+
+# Team ID: taken from your existing Xcode projects (the ones you already built)
+TEAM=$(grep -rhoE 'DEVELOPMENT_TEAM = [A-Z0-9]{10}' ~/Downloads/*/ios/App/App.xcodeproj/project.pbxproj ~/Downloads/*/*/ios/App/App.xcodeproj/project.pbxproj ~/*/ios/App/App.xcodeproj/project.pbxproj 2>/dev/null | head -1 | awk '{print $3}')
+[ -n "$TEAM" ] || fail "Nu am găsit Team ID în proiectele tale Xcode vechi."
+say "Team ID: $TEAM"
+
+DIR="$HOME/ClaudeBuilds/$REPO-$VER-$(date +%m%d-%H%M)"
+mkdir -p "$HOME/ClaudeBuilds"
+say "1/6 Descarc $REPO de pe GitHub în $DIR"
+git clone --depth 1 "https://github.com/cristimaxinmihai/$REPO" "$DIR" || fail "Nu pot descărca repo-ul (verifică dacă ești logat în GitHub pe Mac)."
+cd "$DIR"
+[ -f package.json ] || fail "Repo-ul nu are package.json (joc vechi - spune-i lui Claude)."
+
+say "2/6 npm install"
+npm install --no-audit --no-fund
+
+say "3/6 Creez proiectul iOS"
+npx cap add ios
+node ios-setup.js
+npx cap sync ios
+
+PBX=ios/App/App.xcodeproj/project.pbxproj
+say "4/6 Versiune $VER, iconiță"
+BUILD=$(date +%y%m%d%H%M)
+sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $VER;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $BUILD;/g" "$PBX"
+ICON=$(ls *-icon.png 2>/dev/null | head -1)
+ICONDIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+if [ -n "$ICON" ] && [ -d "$ICONDIR" ]; then
+  T=$(ls "$ICONDIR"/*.png | head -1)
+  sips -s format png "$ICON" --out "$T" >/dev/null && sips -z 1024 1024 "$T" >/dev/null && echo "Iconiță: $ICON"
+fi
+grep -o 'PRODUCT_BUNDLE_IDENTIFIER = [^;]*' "$PBX" | head -1
+
+say "5/6 Archive (durează 2-5 minute)"
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/App.xcarchive \
+  DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates archive -quiet \
+  || fail "Archive a eșuat. Trimite-i lui Claude o poză cu ultimele rânduri roșii."
+
+say "6/6 Urc build-ul în App Store Connect"
+cat > build/ExportOptions.plist <<PL
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>method</key><string>app-store-connect</string>
+<key>destination</key><string>upload</string>
+<key>teamID</key><string>$TEAM</string>
+<key>signingStyle</key><string>automatic</string>
+<key>uploadSymbols</key><true/>
+</dict></plist>
+PL
+xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/ExportOptions.plist \
+  -exportPath build/export -allowProvisioningUpdates \
+  || fail "Upload-ul a eșuat. Trimite-i lui Claude o poză cu ultimele rânduri."
+
+printf "\n\033[1;32m✅ GATA: %s %s (build %s) e urcat în App Store Connect.\nApple îl procesează 5-15 minute. Spune-i lui Claude „gata”.\033[0m\n" "$REPO" "$VER" "$BUILD"

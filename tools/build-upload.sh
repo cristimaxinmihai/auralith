@@ -37,7 +37,7 @@ say "2/6 npm install"
 npm install --no-audit --no-fund
 
 say "3/6 Creez proiectul iOS"
-npx cap add ios
+if [ -d ios/App/App.xcodeproj ]; then echo "Proiect iOS existent - îl folosesc"; else npx cap add ios; fi
 node ios-setup.js
 npx cap sync ios
 

@@ -1,0 +1,9 @@
+{
+  "appId": "com.maxinmihai.auralith",
+  "appName": "Auralith",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0a0820"
+  }
+}

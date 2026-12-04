@@ -44,7 +44,8 @@ say "2/6 npm install"
 npm install --no-audit --no-fund
 
 say "3/6 Creez proiectul iOS"
-if [ -d ios/App/App.xcodeproj ]; then echo "Proiect iOS existent - îl folosesc"; else npx cap add ios; fi
+FRESH=0
+if [ -d ios/App/App.xcodeproj ]; then echo "Proiect iOS existent - îl folosesc"; else npx cap add ios; FRESH=1; fi
 node ios-setup.js
 npx cap sync ios
 
@@ -53,6 +54,18 @@ say "4/6 Versiune $VER, iconiță"
 BUILD=$(date +%y%m%d%H%M)
 sed -i '' -E "s/MARKETING_VERSION = [^;]+;/MARKETING_VERSION = $VER;/g; s/CURRENT_PROJECT_VERSION = [^;]+;/CURRENT_PROJECT_VERSION = $BUILD;/g; s/TARGETED_DEVICE_FAMILY = [^;]+;/TARGETED_DEVICE_FAMILY = 1;/g" "$PBX"
 ICON=$(ls *-icon.png 2>/dev/null | head -1 || true)
+if [ -z "$ICON" ] && [ -f "$HOME/Downloads/$REPO-icon.png" ]; then ICON="$HOME/Downloads/$REPO-icon.png"; fi
+BID=$(node -p "require('./capacitor.config.json').appId" 2>/dev/null || true)
+if [ -z "$ICON" ] && [ "$FRESH" = 1 ] && [ -n "$BID" ]; then
+  # Fresh project: reuse the icon from the Xcode project you used before for this same app
+  for P in $(grep -rlsF --include=project.pbxproj "PRODUCT_BUNDLE_IDENTIFIER = $BID;" "$HOME/Downloads" "$HOME/Desktop" "$HOME/Documents" "$HOME"/*/ios 2>/dev/null | grep -v ClaudeBuilds | tr ' ' '\001' || true); do
+    P=$(echo "$P" | tr '\001' ' ')
+    D="$(dirname "$(dirname "$P")")/App/Assets.xcassets/AppIcon.appiconset"
+    C=$(ls -S "$D"/*.png 2>/dev/null | head -1 || true)
+    if [ -n "$C" ]; then ICON="$C"; echo "Iconița luată din proiectul vechi: $C"; break; fi
+  done
+  [ -n "$ICON" ] || fail "Nu găsesc iconița jocului. Pune poza iconiței (1024x1024) în Downloads cu numele $REPO-icon.png și rulează din nou."
+fi
 ICONDIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
 if [ -n "$ICON" ] && [ -d "$ICONDIR" ]; then
   T=$(ls "$ICONDIR"/*.png 2>/dev/null | head -1 || true)

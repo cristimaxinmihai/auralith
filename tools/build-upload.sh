@@ -17,8 +17,19 @@ say "Team ID: $TEAM"
 
 DIR="$HOME/ClaudeBuilds/$REPO-$VER-$(date +%m%d-%H%M)"
 mkdir -p "$HOME/ClaudeBuilds"
-say "1/6 Descarc $REPO de pe GitHub în $DIR"
-git clone --depth 1 "https://github.com/cristimaxinmihai/$REPO" "$DIR" || fail "Nu pot descărca repo-ul (verifică dacă ești logat în GitHub pe Mac)."
+say "1/6 Pregătesc $REPO în $DIR"
+# Source: the ZIP you downloaded from GitHub in Safari (Code -> Download ZIP), else git clone
+SRC=""
+for c in "$HOME/Downloads/$REPO-main" "$HOME/Downloads/${REPO}-main 2" ; do [ -f "$c/package.json" ] && SRC="$c" && break; done
+if [ -z "$SRC" ] && [ -f "$HOME/Downloads/$REPO-main.zip" ]; then
+  mkdir -p "$DIR.zip" && (cd "$DIR.zip" && unzip -q "$HOME/Downloads/$REPO-main.zip") && SRC="$DIR.zip/$REPO-main"
+fi
+if [ -n "$SRC" ]; then
+  echo "Folosesc: $SRC"; mkdir -p "$DIR" && cp -R "$SRC"/. "$DIR"/
+else
+  git clone --depth 1 "https://github.com/cristimaxinmihai/$REPO" "$DIR" \
+   || fail "Nu găsesc jocul. Pe GitHub (Safari) deschide repo-ul $REPO -> Code -> Download ZIP, apoi rulează din nou comanda."
+fi
 cd "$DIR"
 [ -f package.json ] || fail "Repo-ul nu are package.json (joc vechi - spune-i lui Claude)."
 

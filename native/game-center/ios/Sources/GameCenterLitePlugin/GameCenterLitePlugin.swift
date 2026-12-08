@@ -1,6 +1,7 @@
 import Foundation
 import Capacitor
 import GameKit
+import StoreKit
 
 /// Tiny Game Center bridge used by progress.js:
 ///   signIn()                         -> { authenticated }
@@ -15,7 +16,8 @@ public class GameCenterLitePlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterCont
         CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "submitScore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showLeaderboard", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getRank", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getRank", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise)
     ]
 
     private var pendingSignIn: [CAPPluginCall] = []
@@ -65,6 +67,17 @@ public class GameCenterLitePlugin: CAPPlugin, CAPBridgedPlugin, GKGameCenterCont
             let vc = GKGameCenterViewController(leaderboardID: id, playerScope: .global, timeScope: .allTime)
             vc.gameCenterDelegate = self
             self.bridge?.viewController?.present(vc, animated: true, completion: nil)
+            call.resolve()
+        }
+    }
+
+    /// Apple's standard "Enjoying the game?" rating pop-up. iOS decides if it is shown (max 3 times a year).
+    @objc func requestReview(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let scenes = UIApplication.shared.connectedScenes
+            if let scene = scenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                SKStoreReviewController.requestReview(in: scene)
+            }
             call.resolve()
         }
     }

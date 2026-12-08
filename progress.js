@@ -56,8 +56,23 @@
     if (!GC) return Promise.resolve(false);
     return GC.signIn().then(function (r) { signedIn = !!(r && r.authenticated); return signedIn; }, function () { return false; });
   }
+  // ---------- App Store rating prompt (Apple's own pop-up) ----------
+  // Only at a happy moment (a new level / new best), only for players who came back on 2+ different days,
+  // at most once every 60 days and 3 times in total. Apple itself also caps it at 3 times a year.
+  var startT = Date.now();
+  function maybeReview(lvl) {
+    var pl = plugin();
+    if (!native() || !pl || !pl.requestReview) return;
+    if (Date.now() - startT < 60000) return;
+    if (lvl < (cfg.reviewAt || 10) || (st.playDays || 0) < 2 || (st.rv || 0) >= 3) return;
+    var t = today();
+    if (st.rvDay && dayDiff(st.rvDay, t) < 60) return;
+    st.rv = (st.rv || 0) + 1; st.rvDay = t; save();
+    setTimeout(function () { try { pl.requestReview().catch(function () {}); } catch (e) {} }, 1800);
+  }
   P.submit = function () {
     var lvl = Math.floor(cfg.level() || 0);
+    if (lvl > (st.best || 0)) { st.best = lvl; save(); maybeReview(lvl); }
     if (!GC || !signedIn || lvl <= 0) return;
     if (lvl <= st.sent) { refreshRank(); return; }
     GC.submitScore({ leaderboardId: cfg.board, score: lvl }).then(function (r) {
@@ -102,6 +117,7 @@
 
   // ---------- daily gift ----------
   function daily() {
+    if (cfg.noGift) return;
     var t = today(), d = dayDiff(st.day, t);
     if (d === 0) return;
     st.streak = d === 1 ? (st.streak % 7) + 1 : 1;
@@ -148,6 +164,7 @@
     if (cfg) return;
     cfg = c; cfg.btnClass = cfg.btnClass || '';
     load(); css();
+    if (st.lastPlay !== today()) { st.lastPlay = today(); st.playDays = (st.playDays || 0) + 1; save(); }
     addButtons(cfg.titlePanel, cfg.titleBefore, false);
     addButtons(cfg.menuPanel, cfg.menuBefore, true);
     if (cfg.losePanel) addSkipOnly(cfg.losePanel, cfg.loseBefore);

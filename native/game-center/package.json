@@ -1,0 +1,10 @@
+{
+  "name": "capacitor-game-center-lite",
+  "version": "1.0.0",
+  "description": "Tiny Game Center plugin for Cristian's games: sign in, submit score, show leaderboard, player rank",
+  "main": "dist/index.js",
+  "license": "MIT",
+  "files": ["dist/", "ios/Sources", "Package.swift"],
+  "capacitor": { "ios": { "src": "ios" } },
+  "peerDependencies": { "@capacitor/core": ">=8.0.0" }
+}

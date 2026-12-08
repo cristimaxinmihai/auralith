@@ -192,6 +192,8 @@ window.MONETIZE_CONFIG={
 <script src="cdv-purchase-capacitor.js"></script>
 <script src="cdv-purchase.js"></script>
 <script src="monetize.js"></script>
+<script>window.PROGRESS_MANUAL=true;</script>
+<script src="progress.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -521,7 +523,7 @@ function openChest(){const c=$('.chest');if(!c||c.classList.contains('shake')||c
 function applyTheme(){const t=THEMES[P.theme||0]||THEMES[0];PAL.splice(0,7,...t.pal);sprites={}}
 function themes(){const tot=totalStars();ov(`<h2>Block themes</h2><p>You have ★ ${tot}. Earn stars in Journey to unlock more.</p><div class="ths">${THEMES.map((t,i)=>{const lock=tot<t.need,sel=(P.theme||0)===i;return `<button class="th${sel?' sel':''}${lock?' lock':''}" data-th="${i}" ${lock?'disabled':''}><span class="sw">${t.pal.slice(0,4).map(c=>`<i style="background:linear-gradient(135deg,${c[0]},${c[1]} 50%,${c[2]})"></i>`).join('')}</span><b>${t.name}</b><small>${lock?'★ '+t.need+' to unlock':sel?'In use':'Tap to use'}</small></button>`}).join('')}</div><div class="menu"><button class="big b-c" data-a="close">Done</button></div>`)}
 function gameOver(){if(!S.over)return;sfx.over();let nb=false;
- if(S.mode==='classic'&&S.score>P.best){P.best=S.score;nb=true}
+ if(S.mode==='classic'&&S.score>P.best){P.best=S.score;nb=true;save();setTimeout(()=>window.Progress&&Progress.submit(),600)}
  if(S.mode==='daily'){if(P.daily.date!==today()){P.daily.date=today();P.daily.best=0}P.daily.best=Math.max(P.daily.best,S.score)}
  save();const canUndo=S.undo&&P.pw.undo>0;
  const adRev=window.Monetize&&Monetize.rewardReady();
@@ -590,6 +592,16 @@ document.addEventListener('click',e=>{ac();musStart();const b=e.target.closest('
   case 'unlock':if(P.unlocked<MAXLV){P._u=P.unlocked;P.unlocked=MAXLV}else{P.unlocked=P._u||1}b.classList.toggle('on',P.unlocked>=MAXLV);save();break;
  }});
 applyTheme();homeInfo();
+window.toast=toast;
+/* Game Center leaderboard (Classic best score) + daily gift (power-ups) */
+if(window.Progress)Progress.init({
+ key:'auralith',board:'auralith_best_score',unit:'point',
+ level:()=>P.best,
+ gift:n=>{P.pw.bomb+=n;P.pw.undo+=n;P.pw.shuffle+=n;save()},
+ giftText:n=>'<b>+'+n+' Bomb, +'+n+' Undo, +'+n+' Shuffle</b><br>Come back tomorrow for more!',
+ giftIcon:'💣',btnClass:'big b-c',
+ titlePanel:document.querySelector('#home .menu'),titleBefore:null
+});
 window.__lumi={get S(){return S},start,place,can,SHAPES,P,praise,confetti,updHud};
 }
 </script>

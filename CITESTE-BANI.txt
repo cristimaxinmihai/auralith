@@ -1,3 +1,22 @@
+AURALITH 1.1 - update: clasament Game Center + cadou zilnic + Marketing URL
+
+PE MAC (Terminal):
+  cd ~/Downloads/auralith-main   (folderul jocului; sau descarci din nou ZIP-ul de pe GitHub)
+  git pull
+  npm install
+  npm run update
+Xcode: General -> Version 1.1, Build 1; Signing & Capabilities -> „+ Capability” -> Game Center
+(In-App Purchase rămâne). Product -> Archive -> Distribute App -> Upload.
+
+ÎN APP STORE CONNECT (Auralith):
+- Features -> Game Center -> Leaderboards -> „+”: Classic, ID: auralith_best_score (EXACT),
+  Score format: Integer, Sort: High to Low, Display name: Best score (Classic)
+- „+ Version” 1.1 -> Marketing URL: https://askbibleanswers.com  (pentru app-ads.txt / AdMob)
+- secțiunea Game Center din pagina versiunii: bifezi Game Center și adaugi leaderboard-ul
+- Build: alegi build-ul 1.1
+- What's New: Daily gift and a Game Center leaderboard. Bug fixes and improvements.
+- Add for Review -> Submit
+
 Auralith 1.1 - reclame + Remove Ads (pentru după ce 1.0 trece de Apple)
 
 CE E NOU:

@@ -1,12 +1,12 @@
 {
   "name": "auralith",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Auralith: Gem Block Puzzle",
   "admobAppId": "ca-app-pub-4794391552742181~7019883964",
   "portraitOnly": true,
   "scripts": {
-    "postinstall": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www');for(const f of ['index.html','monetize.js','cdv-purchase.js','cdv-purchase-capacitor.js','fonts'])fs.cpSync(f,'www/'+f,{recursive:true})\"",
+    "postinstall": "node -e \"const fs=require('fs');fs.rmSync('www',{recursive:true,force:true});fs.mkdirSync('www');for(const f of ['index.html','monetize.js','cdv-purchase.js','cdv-purchase-capacitor.js','progress.js','fonts'])fs.cpSync(f,'www/'+f,{recursive:true})\"",
     "update": "node ios-setup.js && npx cap sync ios"
   },
   "dependencies": {
@@ -14,9 +14,11 @@
     "@capacitor/ios": "^8.0.0",
     "@capacitor-community/admob": "^8.5.1",
     "capacitor-plugin-cdv-purchase": "^13.20.0",
-    "@capacitor/haptics": "^8.0.0"
+    "@capacitor/haptics": "^8.0.0",
+    "capacitor-game-center-lite": "file:native/game-center"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.0.0"
-  }
+  },
+  "gameCenter": true
 }

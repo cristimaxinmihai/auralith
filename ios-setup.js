@@ -31,3 +31,16 @@ if (pkg.portraitOnly) {
 }
 fs.writeFileSync(path, s);
 console.log('Info.plist ready. AdMob app ID: ' + appId);
+
+// Game Center: entitlement file + build setting (the leaderboard needs it)
+if (require('./package.json').gameCenter) {
+  const ent = 'ios/App/App/App.entitlements';
+  fs.writeFileSync(ent, '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n\t<key>com.apple.developer.game-center</key>\n\t<true/>\n</dict>\n</plist>\n');
+  const pbx = 'ios/App/App.xcodeproj/project.pbxproj';
+  let p = fs.readFileSync(pbx, 'utf8');
+  if (!p.includes('CODE_SIGN_ENTITLEMENTS')) {
+    p = p.replace(/(\t+)INFOPLIST_FILE = App\/Info\.plist;/g, '$1CODE_SIGN_ENTITLEMENTS = App/App.entitlements;\n$1INFOPLIST_FILE = App/Info.plist;');
+    fs.writeFileSync(pbx, p);
+  }
+  console.log('Game Center entitlement ready.');
+}

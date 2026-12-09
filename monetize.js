@@ -14,12 +14,56 @@
  * Developer test mode: in the "More games" panel tap the title 7 times -> this phone shows only Google test ads
  * (safe to tap). Tap 7 times again to go back to real ads. Stored per phone, survives restarts.
  *
+ * Sound after ads: a full-screen ad takes over the iPhone's audio and used to leave the game silent until
+ * it was restarted. This file now pauses the game's sound while an ad is up and switches it back on when
+ * the ad closes (and on the next tap, with a 1 s check as a safety net). Works for any game that uses
+ * Web Audio or <audio>, no change needed in the game itself.
+ *
  * Cross-promotion: now and then, when no paid ad is shown at a level end, a card advertises one of
  * Cristian's other games (never the game itself, never to players who bought Remove Ads).
  * The list lives in one file (PROMO_URL) so new games appear in every game without an app update.
  */
 (function () {
   'use strict';
+  // ---------- sound back after ads ----------
+  var ctxs = [], toWake = [], media = [], mediaWake = [], adUp = false, wakeUntil = 0;
+  function reg(c) { if (c && ctxs.indexOf(c) < 0) ctxs.push(c); }
+  [window.BaseAudioContext, window.AudioContext, window.webkitAudioContext].forEach(function (K) {
+    var P = K && K.prototype; if (!P || P.__mzHook) return;
+    try { Object.defineProperty(P, '__mzHook', { value: true }); } catch (e) { return; }
+    ['createGain', 'createOscillator', 'createBufferSource', 'createBiquadFilter', 'createBuffer', 'createDynamicsCompressor', 'resume'].forEach(function (m) {
+      var o = P[m]; if (typeof o !== 'function') return;
+      P[m] = function () { reg(this); return o.apply(this, arguments); };
+    });
+  });
+  if (window.HTMLMediaElement) {
+    var mp = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () { if (media.indexOf(this) < 0) media.push(this); return mp.apply(this, arguments); };
+  }
+  function soundWake() {
+    if (adUp || document.hidden) return;
+    var late = Date.now() < wakeUntil;
+    ctxs.forEach(function (c) {
+      if (c.state === 'interrupted' || (late && toWake.indexOf(c) >= 0 && c.state !== 'running' && c.state !== 'closed')) {
+        try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+    });
+    if (late) mediaWake.forEach(function (a) { if (a.paused) { try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} } });
+    if (!late) { toWake = []; mediaWake = []; }
+  }
+  function soundPause() {
+    adUp = true; toWake = []; mediaWake = [];
+    ctxs.forEach(function (c) { if (c.state === 'running') { toWake.push(c); try { c.suspend(); } catch (e) {} } });
+    media.forEach(function (a) { if (!a.paused) { mediaWake.push(a); try { a.pause(); } catch (e) {} } });
+  }
+  function soundBack() {
+    adUp = false; wakeUntil = Date.now() + 15000;
+    soundWake(); [250, 800, 2000, 4000].forEach(function (t) { setTimeout(soundWake, t); });
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) { document.addEventListener(ev, soundWake, true); });
+  document.addEventListener('visibilitychange', soundWake);
+  setInterval(soundWake, 1000);
+
   var C = window.MONETIZE_CONFIG || {};
   var TEST = { interstitial: 'ca-app-pub-3940256099942544/4411468910', rewarded: 'ca-app-pub-3940256099942544/1712485313' };
   // Secret per-phone test mode (for the developer's own iPhone): tap the "MORE GAMES FROM US" title 7 times.
@@ -61,8 +105,10 @@
       .then(function () { rewardReady = true; emit(); })
       .catch(function () { setTimeout(loadReward, 45000); });
   }
-  function finishInter() { var f = pendingInter; pendingInter = null; interReady = false; lastAdAt = Date.now(); loadInter(); if (f) f(); }
-  function finishReward() { var f = pendingReward; pendingReward = null; rewardReady = false; var ok = gotReward; gotReward = false; loadReward(); emit(); if (f) f(ok); }
+  // tell the game when a full-screen ad opens and closes
+  function adEvent(n) { if (n === 'adstart') soundPause(); else soundBack(); try { document.dispatchEvent(new Event('monetize:' + n)); } catch (e) {} }
+  function finishInter() { if (adUp) adEvent('adend'); var f = pendingInter; pendingInter = null; interReady = false; lastAdAt = Date.now(); loadInter(); if (f) f(); }
+  function finishReward() { if (adUp) adEvent('adend'); var f = pendingReward; pendingReward = null; rewardReady = false; var ok = gotReward; gotReward = false; loadReward(); emit(); if (f) f(ok); }
 
   async function setupAds() {
     if (!AdMob) return;
@@ -215,7 +261,7 @@
     showRewarded: function () {
       return new Promise(function (res) {
         if (!adsOn || !rewardReady) return res(false);
-        pendingReward = res; gotReward = false;
+        pendingReward = res; gotReward = false; adEvent('adstart');
         AdMob.showRewardVideoAd().then(function (item) { if (item && item.amount != null) gotReward = true; })
           .catch(function () { finishReward(); });
         setTimeout(function () { if (pendingReward === res) finishReward(); }, 120000);
@@ -231,7 +277,7 @@
           var g = maybePromo(level);
           return g ? showPromo(g, res) : res();
         }
-        levelEnds = 0; pendingInter = res;
+        levelEnds = 0; pendingInter = res; adEvent('adstart');
         AdMob.showInterstitial().catch(function () { finishInter(); });
         setTimeout(function () { if (pendingInter === res) finishInter(); }, 60000);
       });

@@ -1,0 +1,11 @@
+GOOGLE PLAY (Android) - pasii
+
+Reclamele pentru Android sunt deja puse in cod (aplicatia AdMob Android + 2 ad units, ale acestui joc).
+Prima data, pe Mac (trebuie Android Studio instalat):
+  npm install
+  npm run android            -> creeaza proiectul Android si deschide Android Studio
+In Android Studio: Build -> Generate Signed App Bundle (AAB) -> creezi o cheie (keystore) si O PASTREZI (fara ea nu mai poti face update-uri).
+In Play Console: Create app -> urci fisierul .aab la Internal testing / Production.
+Dupa ce jocul e live pe Google Play: in AdMob, la aplicatia Android a jocului -> Add store -> Google Play.
+
+La un update: descarci ZIP-ul nou, apoi: npm install, npm run update-android, si din nou Generate Signed App Bundle (versiunea din package.json trebuie marita).

@@ -65,7 +65,11 @@
   setInterval(soundWake, 1000);
 
   var C = window.MONETIZE_CONFIG || {};
-  var TEST = { interstitial: 'ca-app-pub-3940256099942544/4411468910', rewarded: 'ca-app-pub-3940256099942544/1712485313' };
+  // Android (Google Play) has its own AdMob ad units: MONETIZE_CONFIG.android
+  var ANDROID = !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android');
+  if (ANDROID) C = Object.assign({}, C, C.android || {});
+  var TEST = ANDROID ? { interstitial: 'ca-app-pub-3940256099942544/1033173712', rewarded: 'ca-app-pub-3940256099942544/5224354917' }
+    : { interstitial: 'ca-app-pub-3940256099942544/4411468910', rewarded: 'ca-app-pub-3940256099942544/1712485313' };
   // Secret per-phone test mode (for the developer's own iPhone): tap the "MORE GAMES FROM US" title 7 times.
   var devTest = false;
   try { devTest = localStorage.getItem('ads_test_device') === '1'; } catch (e) {}
@@ -161,7 +165,7 @@
   var promoEnds = 0;
   function promoGames() {
     var self = (C.key || '').toLowerCase();
-    return (PROMO.games || []).filter(function (g) { return g && g.id && g.key !== self && g.live !== false; });
+    return (PROMO.games || []).filter(function (g) { return g && (ANDROID ? g.pkg : g.id) && g.key !== self && g.live !== false; });
   }
   function promoPick() {
     var now = Date.now(), list = promoGames().filter(function (g) { return !(pst.tapped[g.key] && now - pst.tapped[g.key] < 30 * 86400000); });
@@ -171,6 +175,7 @@
   }
   function openStore(g) {
     pst.tapped[g.key] = Date.now(); psave();
+    if (ANDROID) { window.open('https://play.google.com/store/apps/details?id=' + g.pkg, '_system'); return; }
     if (native) window.location.href = 'itms-apps://apps.apple.com/app/id' + g.id;
     else window.open('https://apps.apple.com/app/id' + g.id, '_blank');
   }
@@ -227,9 +232,9 @@
     var CP = window.CdvPurchase;
     if (!native || !CP || !C.removeAdsId) return;
     var store = CP.store;
-    store.register([{ id: C.removeAdsId, type: CP.ProductType.NON_CONSUMABLE, platform: CP.Platform.APPLE_APPSTORE }]);
+    store.register([{ id: C.removeAdsId, type: CP.ProductType.NON_CONSUMABLE, platform: (ANDROID ? CP.Platform.GOOGLE_PLAY : CP.Platform.APPLE_APPSTORE) }]);
     function check() {
-      var p = store.get(C.removeAdsId, CP.Platform.APPLE_APPSTORE);
+      var p = store.get(C.removeAdsId, (ANDROID ? CP.Platform.GOOGLE_PLAY : CP.Platform.APPLE_APPSTORE));
       if (p) {
         var o = p.getOffer && p.getOffer();
         if (o) iapOk = true;
@@ -245,7 +250,7 @@
       .approved(function (t) { return t.verify(); })
       .verified(function (r) { return r.finish(); })
       .finished(check);
-    store.initialize([CP.Platform.APPLE_APPSTORE]).then(check, function () {});
+    store.initialize([(ANDROID ? CP.Platform.GOOGLE_PLAY : CP.Platform.APPLE_APPSTORE)]).then(check, function () {});
   }
 
   var M = {
@@ -311,7 +316,7 @@
 
     buyRemoveAds: function () {
       var CP = window.CdvPurchase; if (!M.canBuy()) return;
-      var p = CP.store.get(C.removeAdsId, CP.Platform.APPLE_APPSTORE);
+      var p = CP.store.get(C.removeAdsId, (ANDROID ? CP.Platform.GOOGLE_PLAY : CP.Platform.APPLE_APPSTORE));
       var o = p && p.getOffer && p.getOffer();
       if (o) o.order();
     },

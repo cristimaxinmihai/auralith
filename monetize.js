@@ -22,6 +22,10 @@
  * Cross-promotion: now and then, when no paid ad is shown at a level end, a card advertises one of
  * Cristian's other games (never the game itself, never to players who bought Remove Ads).
  * The list lives in one file (PROMO_URL) so new games appear in every game without an app update.
+ *
+ * Kids (COPPA): on the first start the game asks once, neutrally, "What year were you born?". Players under 13
+ * get only non-personalized, family-safe ads (AdMob child-directed tag), never see Apple's tracking question or
+ * the cross-promo cards, and links to other games open only after a grown-up answers a sum.
  */
 (function () {
   'use strict';
@@ -81,6 +85,41 @@
   var native = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
   var AdMob = native && cap.Plugins && cap.Plugins.AdMob;
 
+  // ---------- age (asked once, on the first start) ----------
+  var AGEKEY = 'mz_birth_year', birth = 0;
+  try { birth = parseInt(localStorage.getItem(AGEKEY), 10) || 0; } catch (e) {}
+  var kid = !!birth && new Date().getFullYear() - birth < 13;
+  function askAge(cb) {
+    if (birth || !native) return cb();
+    css();
+    var bg = document.createElement('div'); bg.className = 'xp-bg';
+    var card = document.createElement('div'); card.className = 'xp-card'; bg.appendChild(card);
+    var y = new Date().getFullYear(), opts = '<option value="">Choose the year</option>';
+    for (var i = y; i >= y - 100; i--) opts += '<option value="' + i + '">' + i + '</option>';
+    card.innerHTML = '<div class="xp-k">Before you play</div><div class="xp-n">What year were you born?</div>' +
+      '<select class="xp-sel">' + opts + '</select><button class="xp-go" disabled>Continue</button>';
+    var sel = card.querySelector('select'), go = card.querySelector('button');
+    sel.onchange = function () { go.disabled = !sel.value; };
+    go.onclick = function () {
+      birth = parseInt(sel.value, 10) || 0; if (!birth) return;
+      kid = y - birth < 13;
+      try { localStorage.setItem(AGEKEY, String(birth)); } catch (e) {}
+      bg.parentNode.removeChild(bg); cb();
+    };
+    document.body.appendChild(bg);
+  }
+  // a grown-up answers a sum before a child can leave the game for the store
+  function parentGate(ok) {
+    var a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
+    overlay(function (card, close) {
+      card.innerHTML = '<div class="xp-k">Ask a grown-up</div><div class="xp-n">What is ' + a + ' × ' + b + '?</div>' +
+        '<input class="xp-sel" inputmode="numeric" maxlength="3" autocomplete="off"><button class="xp-go">OK</button><button class="xp-no">Cancel</button>';
+      var inp = card.querySelector('input'), bt = card.querySelectorAll('button');
+      bt[0].onclick = function () { var right = parseInt(inp.value, 10) === a * b; close(); if (right) ok(); };
+      bt[1].onclick = close;
+    });
+  }
+
   var noAds = false;
   try { noAds = localStorage.getItem(KEY) === '1'; } catch (e) {}
   var interReady = false, rewardReady = false, adsOn = false;
@@ -99,13 +138,13 @@
   // ---------- ads ----------
   function loadInter() {
     if (!adsOn || noAds || interReady || !IDS.interstitial) return;
-    AdMob.prepareInterstitial({ adId: IDS.interstitial, isTesting: useTest })
+    AdMob.prepareInterstitial({ adId: IDS.interstitial, isTesting: useTest, npa: kid })
       .then(function () { interReady = true; })
       .catch(function () { setTimeout(loadInter, 45000); });
   }
   function loadReward() {
     if (!adsOn || rewardReady || !IDS.rewarded) return;
-    AdMob.prepareRewardVideoAd({ adId: IDS.rewarded, isTesting: useTest })
+    AdMob.prepareRewardVideoAd({ adId: IDS.rewarded, isTesting: useTest, npa: kid })
       .then(function () { rewardReady = true; emit(); })
       .catch(function () { setTimeout(loadReward, 45000); });
   }
@@ -118,14 +157,16 @@
     if (!AdMob) return;
     // EU/UK consent form (Google UMP), then Apple's tracking question
     try {
-      var ci = await AdMob.requestConsentInfo();
+      var ci = await AdMob.requestConsentInfo({ tagForUnderAgeOfConsent: kid });
       if (ci && ci.isConsentFormAvailable && ci.status === 'REQUIRED') await AdMob.showConsentForm();
     } catch (e) {}
     try {
-      var t = await AdMob.trackingAuthorizationStatus();
+      var t = kid ? null : await AdMob.trackingAuthorizationStatus();
       if (t && t.status === 'notDetermined') await AdMob.requestTrackingAuthorization();
     } catch (e) {}
-    try { await AdMob.initialize({ initializeForTesting: useTest }); } catch (e) { return; }
+    var init = { initializeForTesting: useTest };
+    if (kid) { init.tagForChildDirectedTreatment = true; init.tagForUnderAgeOfConsent = true; init.maxAdContentRating = 'General'; }
+    try { await AdMob.initialize(init); } catch (e) { return; }
     adsOn = true;
     AdMob.addListener('interstitialAdDismissed', finishInter);
     AdMob.addListener('interstitialAdFailedToShow', finishInter);
@@ -174,6 +215,10 @@
     return list[0];
   }
   function openStore(g) {
+    if (kid) return parentGate(function () { goStore(g); });
+    goStore(g);
+  }
+  function goStore(g) {
     pst.tapped[g.key] = Date.now(); psave();
     if (ANDROID) { window.open('https://play.google.com/store/apps/details?id=' + g.pkg, '_system'); return; }
     if (native) window.location.href = 'itms-apps://apps.apple.com/app/id' + g.id;
@@ -190,6 +235,7 @@
       '.xp-ic{width:112px;height:112px;border-radius:26px;margin:0 auto 12px;display:grid;place-items:center;color:#fff;font-size:52px;font-weight:900;box-shadow:0 8px 20px rgba(0,0,0,.2);background-size:cover;background-position:center}' +
       '.xp-n{font-size:24px;font-weight:900;margin:0 0 4px}.xp-t{font-size:15px;color:#5b5668;margin:0 0 16px}' +
       '.xp-go{display:block;width:100%;border:0;border-radius:16px;padding:15px;font-weight:800;font-size:18px;font-family:inherit;color:#fff;background:#2f8cff;box-shadow:0 4px 0 #1b62bf;cursor:pointer}' +
+      '.xp-sel{display:block;width:100%;margin:14px 0;padding:13px;border:2px solid #e3e0ea;border-radius:14px;font:inherit;font-size:18px;font-weight:700;color:#1d1b26;background:#fff;text-align:center}.xp-go:disabled{opacity:.45}' +
       '.xp-no{display:block;width:100%;border:0;background:none;margin-top:8px;padding:10px;font-weight:700;font-size:15px;font-family:inherit;color:#8a8597;cursor:pointer}' +
       '.xp-row{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 4px;border-top:1px solid #eee;cursor:pointer}.xp-row:first-of-type{border-top:0}' +
       '.xp-row .xp-ic{width:58px;height:58px;border-radius:14px;margin:0;font-size:26px;flex:none}.xp-row b{display:block;font-size:17px}.xp-row span{font-size:13px;color:#5b5668}.xp-row i{margin-left:auto;font-style:normal;font-weight:800;color:#2f8cff;background:#eaf3ff;border-radius:12px;padding:6px 12px;font-size:14px}';
@@ -219,7 +265,7 @@
     }, done);
   }
   function maybePromo(level) {
-    if (!native || noAds || PROMO.enabled === false) return null;
+    if (!native || noAds || kid || PROMO.enabled === false) return null;
     promoEnds++;
     var gap = (PROMO.gapSec || 150) * 1000, now = Date.now();
     if (level < (PROMO.firstLevel || 3) || promoEnds < (PROMO.every || 5) || now - pst.last < gap || now - lastAdAt < 45000) return null;
@@ -327,7 +373,7 @@
   };
   window.Monetize = M;
 
-  function start() { setupIAP(); setupAds(); promoFetch(); }
+  function start() { setupIAP(); promoFetch(); askAge(setupAds); }
   if (document.readyState === 'complete') setTimeout(start, 600);
   else window.addEventListener('load', function () { setTimeout(start, 600); });
 })();

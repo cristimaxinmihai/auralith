@@ -218,6 +218,14 @@
     if (kid) return parentGate(function () { goStore(g); });
     goStore(g);
   }
+  function openArcade() {
+    if (kid) return parentGate(goArcade);
+    goArcade();
+  }
+  function goArcade() {
+    var u = 'https://www.gigglearcade.com/?utm_source=' + (ANDROID ? 'android' : 'ios') + '_app&utm_medium=more_games&utm_campaign=' + encodeURIComponent(C.key || 'game');
+    if (ANDROID) window.open(u, '_system'); else if (native) window.location.href = u; else window.open(u, '_blank');
+  }
   function goStore(g) {
     pst.tapped[g.key] = Date.now(); psave();
     if (ANDROID) { window.open('https://play.google.com/store/apps/details?id=' + g.pkg, '_system'); return; }
@@ -336,7 +344,7 @@
 
     // "More games" list: call from a button in the game's menu.
     moreGames: function () {
-      var list = promoGames(); if (!list.length) return;
+      var list = promoGames();
       overlay(function (card, close) {
         card.innerHTML = '<div class="xp-k">More games from us</div>';
         var taps = 0, tapT = 0, k = card.firstChild;
@@ -349,6 +357,13 @@
           k.textContent = devTest ? 'Test ads ON on this phone - restarting…' : 'Real ads back ON - restarting…';
           setTimeout(function () { location.reload(); }, 1200);
         });
+        (function () {
+          var r = document.createElement('div'); r.className = 'xp-row';
+          var ic = document.createElement('div'); ic.style.cssText = 'width:56px;height:56px;flex:0 0 56px;border-radius:14px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#ff5d8f,#7b5cff)'; ic.textContent = '\ud83c\udfae'; r.appendChild(ic);
+          var tx = document.createElement('div'); tx.innerHTML = '<b></b><span></span>'; tx.firstChild.textContent = 'Giggle Arcade'; tx.lastChild.textContent = '250 free games to play online'; r.appendChild(tx);
+          var b = document.createElement('i'); b.textContent = 'Play'; r.appendChild(b);
+          r.onclick = function () { openArcade(); close(); }; card.appendChild(r);
+        })();
         list.forEach(function (g) {
           var r = document.createElement('div'); r.className = 'xp-row'; r.appendChild(icon(g));
           var tx = document.createElement('div'); tx.innerHTML = '<b></b><span></span>'; tx.firstChild.textContent = g.name; tx.lastChild.textContent = g.tag || ''; r.appendChild(tx);
@@ -358,7 +373,7 @@
         var no = document.createElement('button'); no.className = 'xp-no'; no.textContent = 'Close'; no.onclick = close; card.appendChild(no);
       });
     },
-    hasMoreGames: function () { return promoGames().length > 0; },
+    hasMoreGames: function () { return true; },
 
     buyRemoveAds: function () {
       var CP = window.CdvPurchase; if (!M.canBuy()) return;

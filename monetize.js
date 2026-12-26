@@ -267,7 +267,7 @@
       card.innerHTML = '<div class="xp-k">Try another game from us</div>';
       card.appendChild(icon(g));
       var n = document.createElement('div'); n.className = 'xp-n'; n.textContent = g.name; card.appendChild(n);
-      var t = document.createElement('div'); t.className = 'xp-t'; t.textContent = g.tag || 'Free on the App Store'; card.appendChild(t);
+      var t = document.createElement('div'); t.className = 'xp-t'; t.textContent = g.tag || (ANDROID ? 'Free on Google Play' : 'Free on the App Store'); card.appendChild(t);
       var go = document.createElement('button'); go.className = 'xp-go'; go.textContent = 'Play free'; go.onclick = function () { openStore(g); close(); }; card.appendChild(go);
       var no = document.createElement('button'); no.className = 'xp-no'; no.textContent = 'Not now'; no.onclick = close; card.appendChild(no);
     }, done);

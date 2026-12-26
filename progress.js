@@ -51,6 +51,8 @@
   }
 
   // ---------- Game Center ----------
+  // iPhone only: on Android there is no Game Center, so the leaderboard buttons are not shown
+  function android() { return !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android'); }
   function plugin() { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.GameCenterLite; }
   function signIn() {
     if (!GC) return Promise.resolve(false);
@@ -81,6 +83,7 @@
     }, function () {});
   };
   P.show = function () {
+    if (android()) return;
     if (!GC) { tip('Leaderboards work in the App Store version'); return; }
     (signedIn ? Promise.resolve(true) : signIn()).then(function (ok) {
       if (!ok) { tip('Sign in to Game Center in iPhone Settings to see the leaderboard'); return; }
@@ -144,6 +147,7 @@
     if (!panel) return;
     var rank = document.createElement('div'); rank.className = 'pgRank'; rank.style.display = 'none';
     var b = document.createElement('button'); b.className = cfg.btnClass; b.textContent = '🏆 Leaderboard'; b.onclick = P.show;
+    if (android()) b.style.display = 'none';
     var ref = before ? panel.querySelector(before) : null;
     if (withSkip) {
       var s = document.createElement('button'); s.className = cfg.btnClass + ' pgSkip'; s.style.display = 'none'; s.onclick = useSkip;
@@ -160,6 +164,8 @@
 
   P.skips = function () { return st.skips; };
   P.useSkip = useSkip;
+  P.hasBoard = function () { return !android(); };
+
   P.init = function (c) {
     if (cfg) return;
     cfg = c; cfg.btnClass = cfg.btnClass || '';
